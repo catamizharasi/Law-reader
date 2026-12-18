@@ -1,0 +1,14 @@
+{
+  "name": "Law Reader",
+  "short_name": "Law Reader",
+  "description": "Indian tax law reader: Income-tax, CGST, Customs and Central Excise Acts, Rules, notifications, circulars and Madras High Court judgments.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f6f7f9",
+  "theme_color": "#0f2a4a",
+  "icons": [
+    {"src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable"},
+    {"src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable"}
+  ]
+}

@@ -1,0 +1,436 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Law Reader</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0f2a4a">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="claude:search" content="A personal reader for Indian tax law. Browse the Income-tax, CGST, Customs and Central Excise Acts section by section, with Rules, notifications, circulars and Madras High Court judgments linked to each section. A scrolling Bytes ticker shows the latest amendments and notifications. Works like a three-pane statute browser.">
+<style>
+:root{--bg:#f6f7f9;--panel:#fff;--ink:#1d2430;--muted:#5d6676;--line:#e3e6eb;--accent:#0b5cad;--accent-soft:#e8f1fb;--hl:#fff4c2;--tick:#0f2a4a}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#12161c;--panel:#1a2029;--ink:#e6e9ee;--muted:#9aa4b2;--line:#2b3340;--accent:#6aa8ec;--accent-soft:#1d2c40;--hl:#4a3f10;--tick:#0a1a2e}}
+:root[data-theme=dark]{--bg:#12161c;--panel:#1a2029;--ink:#e6e9ee;--muted:#9aa4b2;--line:#2b3340;--accent:#6aa8ec;--accent-soft:#1d2c40;--hl:#4a3f10;--tick:#0a1a2e}
+:root[data-theme=light]{--bg:#f6f7f9;--panel:#fff;--ink:#1d2430;--muted:#5d6676;--line:#e3e6eb;--accent:#0b5cad;--accent-soft:#e8f1fb;--hl:#fff4c2;--tick:#0f2a4a}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:15px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+header{display:flex;align-items:center;gap:12px;padding:8px 14px;background:var(--panel);border-bottom:1px solid var(--line)}
+header h1{font-size:17px;margin:0;white-space:nowrap}
+header h1 span{color:var(--accent)}
+#q{flex:1;max-width:520px;padding:7px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);font-size:14px}
+#asof{color:var(--muted);font-size:12px;white-space:nowrap}
+.bytes{display:flex;align-items:center;background:var(--tick);color:#fff;font-size:13.5px;height:34px;overflow:hidden}
+.bytes b{background:#d9480f;padding:0 12px;height:100%;display:flex;align-items:center;letter-spacing:.06em;flex-shrink:0}
+.track{overflow:hidden;flex:1;position:relative;height:100%}
+.run{position:absolute;white-space:nowrap;top:0;height:100%;display:flex;align-items:center;gap:34px;padding-left:100%;animation:scroll var(--dur,120s) linear infinite}
+.bytes:hover .run{animation-play-state:paused}
+.run a{color:#fff;text-decoration:none}
+.run a:hover{text-decoration:underline}
+.run i{font-style:normal;color:#ffd166;margin-right:6px}
+@keyframes scroll{from{transform:translateX(0)}to{transform:translateX(-100%)}}
+main{display:grid;grid-template-columns:250px 330px 1fr;height:calc(100% - 85px)}
+nav,#list,#reader{overflow:auto;border-right:1px solid var(--line);background:var(--panel)}
+nav{padding:8px 0}
+.grp{font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);padding:12px 14px 4px}
+.law>div{padding:6px 14px;cursor:pointer;font-weight:600}
+.law ul{list-style:none;margin:0;padding:0 0 4px}
+.law li{padding:5px 14px 5px 28px;cursor:pointer;font-size:14px;color:var(--ink)}
+.law li small{color:var(--muted)}
+.law li:hover,.law>div:hover{background:var(--accent-soft)}
+.law li.on{background:var(--accent-soft);color:var(--accent);font-weight:600}
+.law li.off{color:var(--muted);cursor:default;font-style:italic}
+#list .head{position:sticky;top:0;background:var(--panel);border-bottom:1px solid var(--line);padding:10px 12px;z-index:1}
+#list .head h2{font-size:14px;margin:0 0 6px}
+#list .head .filters{display:flex;gap:6px;flex-wrap:wrap}
+select,.filters input{font-size:13px;padding:4px 6px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink)}
+.count{font-size:12px;color:var(--muted);margin-top:6px}
+.chap{font-size:12px;font-weight:700;color:var(--muted);padding:10px 12px 4px;text-transform:uppercase;letter-spacing:.04em}
+.item{padding:8px 12px;border-bottom:1px solid var(--line);cursor:pointer}
+.item:hover{background:var(--accent-soft)}
+.item.on{background:var(--accent-soft);border-left:3px solid var(--accent);padding-left:9px}
+.item .no{font-weight:700;font-size:13px}
+.item .nm{font-size:13.5px}
+.item .meta{font-size:12px;color:var(--muted)}
+#reader{padding:22px 34px 60px;border-right:0}
+#reader h2{margin:0 0 2px;font-size:20px}
+#reader .sub{color:var(--muted);font-size:13px;margin-bottom:14px}
+#reader .sub a{color:var(--accent)}
+.lawtext{max-width:860px}
+.lawtext p{margin:.5em 0}
+.lawtext table{border-collapse:collapse;max-width:100%}
+.lawtext td,.lawtext th{border:1px solid var(--line);padding:4px 6px;vertical-align:top}
+.lawtext a.x{color:var(--accent);text-decoration:none;border-bottom:1px dotted var(--accent);cursor:pointer}
+.lawtext .footnotes{font-size:13px;color:var(--muted);border-top:1px solid var(--line);margin-top:18px;padding-top:8px}
+mark{background:var(--hl);color:inherit}
+.related{max-width:860px;margin-top:26px;border-top:2px solid var(--line);padding-top:10px}
+.related h3{font-size:14px;margin:12px 0 6px}
+.out{display:inline-block;font-size:11px;font-weight:700;padding:1px 7px;border-radius:9px;background:var(--accent-soft);color:var(--accent);margin-left:6px}
+.out.Allowed{background:#e3f6e8;color:#1e7a3c}.out.Dismissed{background:#fde8e8;color:#b42318}.out.Remanded{background:#fff4d6;color:#8a5a00}
+.chips a{display:inline-block!important;margin:0 6px 6px 0;padding:2px 9px!important;border:1px solid var(--line);border-radius:12px;font-size:13px}
+.gist{max-width:860px;background:var(--bg);border-left:3px solid var(--accent);padding:10px 14px;border-radius:6px;font-size:14.5px}
+.related a{display:block;font-size:13.5px;color:var(--accent);text-decoration:none;padding:3px 0}
+pre.doc{white-space:pre-wrap;font:13px/1.5 ui-monospace,Consolas,monospace;max-width:900px;background:var(--bg);padding:14px;border-radius:8px;border:1px solid var(--line)}
+.empty{color:var(--muted);padding:40px 20px;text-align:center}
+.pop{position:fixed;inset:0;background:rgba(0,0,0,.35);display:none;align-items:center;justify-content:center;z-index:9}
+.pop.show{display:flex}
+.pop .box{background:var(--panel);width:min(760px,94vw);max-height:84vh;overflow:auto;border-radius:12px;padding:20px 26px;box-shadow:0 10px 40px rgba(0,0,0,.3)}
+.pop .close{float:right;cursor:pointer;font-size:22px;color:var(--muted);border:0;background:none}
+.back{display:none}
+.btn{font-size:13px;padding:5px 10px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink);cursor:pointer;text-decoration:none}
+@media (max-width:900px){
+ main{grid-template-columns:1fr}
+ nav,#list,#reader{display:none;border:0}
+ body[data-pane=nav] nav,body[data-pane=list] #list,body[data-pane=reader] #reader{display:block}
+ .back{display:inline-block}
+ #reader{padding:16px}
+ header h1{font-size:15px}
+ #asof{display:none}
+ #offBtn,#shareBtn{padding:5px 7px;font-size:12px}
+ #q{min-width:0}
+}
+</style>
+</head>
+<body data-pane="nav">
+<header>
+ <button class="btn back" id="backBtn">&larr;</button>
+ <h1>Law <span>Reader</span></h1>
+ <input id="q" type="search" placeholder="Search this law: section number, words, notification no.">
+ <span id="asof"></span>
+ <button class="btn" id="offBtn" hidden title="Save every law on this device so it works without internet">Save offline</button>
+ <button class="btn" id="shareBtn" hidden title="Send this app to someone">Share</button>
+</header>
+<div class="bytes"><b>BYTES</b><div class="track"><div class="run" id="run">Loading latest amendments…</div></div></div>
+<main>
+ <nav id="nav"></nav>
+ <section id="list"><div class="empty">Pick an Act, Rules, Notifications or Circulars on the left.</div></section>
+ <article id="reader"><div class="empty">Select a section to read it here. References to other sections, rules, schedules and notifications become links.</div></article>
+</main>
+<div class="pop" id="pop"><div class="box"><button class="close" id="popClose">&times;</button><div id="popBody"></div></div></div>
+<script>
+"use strict";
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const cache = {};
+let catalog, cur = {law:null, kind:null, idx:null, item:null};
+
+async function load(path){ if(!cache[path]) cache[path] = fetch(path).then(r => r.json()); return cache[path]; }
+function pane(p){ document.body.dataset.pane = p; }
+
+// ---------- Bytes ticker ----------
+async function bytes(){
+  const b = await load("data/bytes.json");
+  const run = $("#run"); run.textContent = "";
+  for(const u of b.items){
+    const a = document.createElement("a");
+    a.href = "#";
+    a.onclick = async e => { e.preventDefault(); const lm = catalog.groups.flatMap(g => g.laws).find(l => l.key === u.key); if(!lm) return;
+      const law = await load(`data/${lm.key}.json`); cur = {lawMeta: lm, law, kind: "notifications"};
+      const nrm = v => (v||"").replace(/\s+/g,"").toLowerCase();
+      const d = law.notifications.find(x => nrm(x.no) === nrm(u.no)) || law.circulars.find(x => nrm(x.no) === nrm(u.no));
+      if(d) openDoc(d); };
+    const tag = document.createElement("i"); tag.textContent = `${u.date} · ${u.law}`;
+    a.append(tag, document.createTextNode(`${u.no ? u.no + ": " : ""}${u.title}`));
+    run.append(a);
+  }
+  run.style.setProperty("--dur", Math.max(60, b.items.length * 9) + "s");
+}
+
+// ---------- Navigation tree ----------
+function buildNav(){
+  const nav = $("#nav"); nav.textContent = "";
+  for(const g of catalog.groups){
+    const h = document.createElement("div"); h.className = "grp"; h.textContent = g.name; nav.append(h);
+    for(const law of g.laws){
+      const box = document.createElement("div"); box.className = "law";
+      const t = document.createElement("div"); t.textContent = law.name; box.append(t);
+      const ul = document.createElement("ul");
+      if(law.pending){
+        const li = document.createElement("li"); li.className = "off"; li.textContent = law.pending; ul.append(li);
+      }
+      const more = [];
+      (law.acts||[]).forEach((a,i) => { const li = a.count ? navItem(a.name, `${a.count} sections`, () => openList(law,"act",i)) : navItem(a.name, "official site", null, a.pdf); (a.minor ? more : [ul]).push(li); if(!a.minor) ul.append(li); });
+      if(more.length > 0){ const t2 = navItem(`Amending and other Acts`, `${more.length}`, () => { more.forEach(x => x.hidden = !x.hidden); }); ul.append(t2); more.forEach(x => { x.hidden = true; x.style.paddingLeft = "40px"; ul.append(x); }); }
+      (law.rules||[]).forEach((r,i) => ul.append(r.count ? navItem(r.name, `${r.count} rules`, () => openList(law,"rule",i)) : navItem(r.name, "CBIC portal", null, r.pdf)));
+      if(law.notifications) ul.append(navItem("Notifications", law.notifications, () => openList(law,"notifications")));
+      if(law.circulars) ul.append(navItem("Circulars", law.circulars, () => openList(law,"circulars")));
+      if(law.cases) ul.append(navItem("High Court judgments", law.cases, () => openList(law,"cases")));
+      t.onclick = () => ul.hidden = !ul.hidden;
+      box.append(ul); nav.append(box);
+    }
+  }
+}
+function navItem(label, small, fn, href){
+  const li = document.createElement("li");
+  li.innerHTML = href ? `<a href="${esc(href)}" target="_blank" rel="noopener" style="color:inherit;text-decoration:none">${esc(label)} <small>${esc(small)} ↗</small></a>` : `${esc(label)} <small>${esc(small)}</small>`;
+  if(href) return li;
+  li.onclick = () => { document.querySelectorAll(".law li.on").forEach(x => x.classList.remove("on")); li.classList.add("on"); fn(); };
+  return li;
+}
+
+// ---------- Middle list ----------
+async function openList(lawMeta, kind, idx){
+  const law = await load(`data/${lawMeta.key}.json`);
+  cur = {lawMeta, law, kind, idx, item:null};
+  if(kind === "cases") cur.cases = (await load(`data/${lawMeta.key}-cases.json`)).cases;
+  history.replaceState(null, "", `#${lawMeta.key}-${kind}${idx ?? ""}`);
+  $("#q").value = ""; renderList(); pane("list");
+}
+function renderList(){
+  const {law, kind, idx} = cur, L = $("#list"), q = $("#q").value.trim().toLowerCase();
+  L.textContent = "";
+  const head = document.createElement("div"); head.className = "head"; L.append(head);
+  if(kind === "act" || kind === "rule"){
+    const doc = kind === "act" ? law.acts[idx] : law.rules[idx];
+    head.innerHTML = `<h2>${esc(doc.name)}</h2>` + (doc.pdf ? `<a class="btn" href="${esc(doc.pdf)}" target="_blank" rel="noopener">Official source</a>` : "");
+    const chaps = Object.fromEntries((doc.chapters||[]).map(c => [c.id, c]));
+    let lastChap = null, n = 0;
+    doc.sections.forEach((s, i) => {
+      if(q && !(s.no.toLowerCase().includes(q) || (s.name||"").toLowerCase().includes(q) || s.text.includes(q))) return;
+      if(!q && s.chapterId && s.chapterId !== lastChap && chaps[s.chapterId]){
+        lastChap = s.chapterId; const c = chaps[s.chapterId];
+        const d = document.createElement("div"); d.className = "chap"; d.textContent = [c.no, c.name].filter(Boolean).join(" · "); L.append(d);
+      }
+      n++;
+      const it = document.createElement("div"); it.className = "item"; it.dataset.i = i;
+      it.innerHTML = `<div class="no">${esc(s.no)}</div><div class="nm">${esc(s.name)}</div>`;
+      it.onclick = () => openSection(doc, i, it);
+      L.append(it);
+    });
+    head.insertAdjacentHTML("beforeend", `<div class="count">${n} of ${doc.sections.length}</div>`);
+  } else if(kind === "cases"){
+    renderCases(head, L, q);
+  } else {
+    const rows = law[kind];
+    const cats = [...new Set(rows.map(r => r.category).filter(Boolean))].sort();
+    const years = [...new Set(rows.map(r => (r.date||"").slice(0,4)).filter(Boolean))].sort().reverse();
+    head.innerHTML = `<h2>${esc(cur.lawMeta.name)} ${kind === "notifications" ? "Notifications" : "Circulars"}</h2>
+      <div class="filters"><select id="fc"><option value="">All categories</option>${cats.map(c=>`<option>${esc(c)}</option>`).join("")}</select>
+      <select id="fy"><option value="">All years</option>${years.map(y=>`<option>${y}</option>`).join("")}</select></div>`;
+    const fc = head.querySelector("#fc"), fy = head.querySelector("#fy");
+    fc.value = cur.fc || ""; fy.value = cur.fy || "";
+    fc.onchange = () => { cur.fc = fc.value; renderList(); };
+    fy.onchange = () => { cur.fy = fy.value; renderList(); };
+    const list = rows.filter(r => (!cur.fc || r.category === cur.fc) && (!cur.fy || (r.date||"").startsWith(cur.fy)) &&
+      (!q || `${r.no} ${r.title}`.toLowerCase().includes(q)));
+    head.insertAdjacentHTML("beforeend", `<div class="count">${list.length} of ${rows.length}</div>`);
+    for(const r of list.slice(0, 600)){
+      const it = document.createElement("div"); it.className = "item";
+      it.innerHTML = `<div class="no">${esc(r.no)}</div><div class="nm">${esc(r.title)}</div><div class="meta">${esc(r.date)} · ${esc(r.category)}</div>`;
+      it.onclick = () => openDoc(r, it);
+      L.append(it);
+    }
+    if(list.length > 600) L.insertAdjacentHTML("beforeend", `<div class="empty">Showing first 600. Use the filters or search to narrow.</div>`);
+  }
+}
+
+// ---------- High Court judgments ----------
+const OUTS = ["Allowed","Dismissed","Remanded","Disposed"];
+function caseSecs(c, law){
+  return Object.entries(c.secs||{}).flatMap(([ai, nums]) => nums.map(n => ({ai: Number(ai), n, label: (cur.lawMeta.key === "it" || Number(ai) > 0 ? (law.acts[ai]?.name.replace(/,?\s*\d{4}$/,"").replace(/^Income-tax Act/, "IT Act " + (law.acts[ai]?.name.match(/\d{4}/)?.[0] ?? "")) ?? "") + " " : "") + "s. " + n})));
+}
+function renderCases(head, L, q){
+  const rows = cur.cases, law = cur.law;
+  const years = [...new Set(rows.map(r => r.date.slice(0,4)))].sort().reverse();
+  head.innerHTML = `<h2>${esc(cur.lawMeta.name)}: Madras High Court judgments</h2>
+    <div class="filters"><select id="fy"><option value="">All years</option>${years.map(y=>`<option>${y}</option>`).join("")}</select>
+    <select id="fo"><option value="">Any result</option>${OUTS.map(o=>`<option>${o}</option>`).join("")}</select>
+    <input id="fs" placeholder="Section e.g. 73" size="9">
+    <label style="font-size:12.5px"><input type="checkbox" id="fr"> Reportable only</label></div>`;
+  const fy = head.querySelector("#fy"), fo = head.querySelector("#fo"), fs = head.querySelector("#fs"), fr = head.querySelector("#fr");
+  fy.value = cur.fy || ""; fo.value = cur.fo || ""; fs.value = cur.fsec || ""; fr.checked = !!cur.fr;
+  fy.onchange = () => { cur.fy = fy.value; renderList(); };
+  fo.onchange = () => { cur.fo = fo.value; renderList(); };
+  fr.onchange = () => { cur.fr = fr.checked; renderList(); };
+  fs.onchange = () => { cur.fsec = fs.value.trim().toUpperCase(); renderList(); };
+  const want = (cur.fsec||"").replace(/^S(EC(TION)?)?\.?\s*/,"");
+  const list = rows.filter(r => (!cur.fy || r.date.startsWith(cur.fy)) && (!cur.fo || r.out === cur.fo) && (!cur.fr || r.rep) &&
+    (!want || Object.values(r.secs||{}).some(a => a.includes(want))) &&
+    (!q || `${r.no} ${r.cit} ${r.pet} ${r.res} ${r.judge} ${r.gist}`.toLowerCase().includes(q)));
+  head.insertAdjacentHTML("beforeend", `<div class="count">${list.length} of ${rows.length} · source: Madras High Court (judis)</div>`);
+  for(const r of list.slice(0, 600)){
+    const it = document.createElement("div"); it.className = "item";
+    const secs = caseSecs(r, law).slice(0, 6).map(x => x.label).join(", ");
+    it.innerHTML = `<div class="no">${esc(r.pet)} v. ${esc(r.res)}</div><div class="meta">${esc(r.no)} · ${esc(fmtDate(r.date))}${r.out ? `<span class="out ${esc(r.out)}">${esc(r.out)}</span>` : ""}${r.rep ? ` <span class="out">Reportable</span>` : ""}</div>${secs ? `<div class="meta">${esc(secs)}</div>` : ""}`;
+    it.onclick = () => openCase(r, it);
+    L.append(it);
+  }
+  if(list.length > 600) L.insertAdjacentHTML("beforeend", `<div class="empty">Showing first 600. Use the filters or search to narrow.</div>`);
+}
+function fmtDate(iso){ const [y,m,d] = iso.split("-"); return `${d}.${m}.${y}`; }
+function openCase(c, el){
+  document.querySelectorAll("#list .item.on").forEach(x => x.classList.remove("on")); if(el) el.classList.add("on");
+  const R = $("#reader"), law = cur.law;
+  R.innerHTML = `<h2>${esc(c.pet)} v. ${esc(c.res)}</h2>
+    <div class="sub">Madras High Court · ${esc(c.no)}${c.cit ? " · " + esc(c.cit) : ""} · ${esc(fmtDate(c.date))} · ${esc(c.judge)}${c.out ? `<span class="out ${esc(c.out)}">${esc(c.out)}</span>` : ""}</div>
+    <p><a class="btn" href="${esc(c.pdf)}" target="_blank" rel="noopener">Read full judgment (official copy) ↗</a></p>
+    <h3 style="font-size:14px;margin:18px 0 6px">Operative part</h3><div class="gist"></div>
+    <div class="related"><h3>Sections cited</h3><div class="chips"></div><div class="sub">Sections are picked up automatically from the judgment text, so check the full judgment before relying on them.</div></div>`;
+  R.querySelector(".gist").textContent = c.gist || "Not available. Open the full judgment.";
+  const chips = R.querySelector(".chips");
+  for(const x of caseSecs(c, law)){
+    const doc = law.acts[x.ai]; if(!doc) continue; const i = findSec(doc, x.n);
+    const a = document.createElement("a"); a.href = "#"; a.textContent = x.label;
+    if(i >= 0){ a.title = doc.sections[i].name; a.onclick = e => { e.preventDefault(); peek(doc, i); }; } else { a.style.opacity = .55; a.onclick = e => e.preventDefault(); }
+    chips.append(a);
+  }
+  R.scrollTop = 0; pane("reader");
+}
+async function caseLinks(box, doc, s){
+  const law = cur.law, ai = law.acts.indexOf(doc), num = sectionNum(s.no);
+  if(ai < 0 || !num || !cur.lawMeta.cases) return;
+  const data = await load(`data/${cur.lawMeta.key}-cases.json`);
+  const hits = data.cases.filter(c => (c.secs?.[ai] || []).includes(num));
+  if(!hits.length) return;
+  box.insertAdjacentHTML("beforeend", `<h3>Madras High Court judgments citing this section (${hits.length})</h3>`);
+  for(const c of hits.slice(0, 25)){
+    const a = document.createElement("a"); a.href = "#";
+    a.textContent = `${c.pet} v. ${c.res} · ${c.no} · ${fmtDate(c.date)}${c.out ? " · " + c.out : ""}`;
+    a.onclick = e => { e.preventDefault(); cur.cases = data.cases; openCase(c); };
+    box.append(a);
+  }
+  if(hits.length > 25){
+    const a = document.createElement("a"); a.href = "#"; a.textContent = `See all ${hits.length} judgments for section ${num}`;
+    a.onclick = async e => { e.preventDefault(); const lm = cur.lawMeta; await openList(lm, "cases"); cur.fsec = num; renderList(); };
+    box.append(a);
+  }
+}
+
+// ---------- Notification / circular reader ----------
+async function openDoc(r, el){
+  document.querySelectorAll("#list .item.on").forEach(x => x.classList.remove("on")); if(el) el.classList.add("on");
+  const R = $("#reader");
+  R.innerHTML = `<h2>${esc(r.no)}</h2><div class="sub">${esc(r.date)} · ${esc(r.category)} · <a href="https://taxinformation.cbic.gov.in/" target="_blank" rel="noopener">official copy on CBIC portal</a></div><p><b>${esc(r.title)}</b></p><pre class="doc">Loading…</pre>`;
+  pane("reader");
+  const pre = R.querySelector("pre.doc");
+  if(!r.t){ pre.textContent = "The text of this document is not stored in the app yet (older documents, or a scanned PDF). Open the official copy on the CBIC portal."; return; }
+  const docs = await load(`data/${cur.lawMeta.key}-docs.json`);
+  pre.textContent = docs[r.cid] || "Text not available.";
+  const q = $("#q").value.trim(); if(q.length > 2) highlight(pre, q);
+}
+function docLink(x){
+  const a = document.createElement("a"); a.href = "#"; a.textContent = `${x.no} · ${x.date} · ${x.title}`;
+  a.onclick = e => { e.preventDefault(); openDoc(x); }; return a;
+}
+
+// ---------- Reader with inline links ----------
+function sectionNum(no){ const m = /(\d+[A-Z]*)/i.exec(no||""); return m ? m[1].toUpperCase() : null; }
+function openSection(doc, i, el){
+  document.querySelectorAll("#list .item.on").forEach(x => x.classList.remove("on")); if(el) el.classList.add("on");
+  const s = doc.sections[i], R = $("#reader");
+  cur.item = {doc, i};
+  if(cur.lawMeta) history.replaceState(null, "", `#${cur.lawMeta.key}-${cur.kind}${cur.idx ?? ""}-${s.no.toLowerCase().replace(/[^a-z0-9]+/g,"")}`);
+  R.innerHTML = `<h2>${esc(s.no)}${s.name ? ". " + esc(s.name) : ""}</h2>
+    <div class="sub">${esc(doc.name)}${s.amended ? " · last amended " + esc(s.amended) : ""} · <a href="${esc(s.src || doc.pdf || cur.law.source)}" target="_blank" rel="noopener">official source</a></div>
+    ${doc.note ? `<div class="sub" style="background:var(--accent-soft);padding:6px 10px;border-radius:6px">${esc(doc.note)}</div>` : ""}
+    <div class="lawtext"></div><div class="related"></div>`;
+  const box = R.querySelector(".lawtext");
+  box.innerHTML = s.html || "<p><i>Text not available; open the official PDF.</i></p>";
+  linkify(box, doc);
+  const q = $("#q").value.trim(); if(q.length > 2) highlight(box, q);
+  related(R.querySelector(".related"), doc, s);
+  R.scrollTop = 0; pane("reader");
+}
+const RX = /\b(sub-section\s*\(\w+\)\s*of\s*)?section\s+(\d+[A-Z]*)\b(?!\s*of\s+the\s+(?!said|this))|\brules?\s+(\d+[A-Z]*)\b|\b(Schedule\s+(?:I{1,3}|IV|V|VI{0,3})|(?:First|Second|Third|Fourth|Fifth)\s+Schedule)\b|[Nn]otification\s+No\.?\s*(\d+\s*\/\s*\d{4})\s*[-–]?\s*((?:Central|Integrated|Union Territory)\s+Tax(?:\s*\(Rate\))?|Customs(?:\s*\(N\.?T\.?\))?|Compensation Cess(?:\s*\(Rate\))?)?|Circular\s+No\.?\s*([\d\/]+\s*-\s*\w+)/g;
+function linkify(root, doc){
+  const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+  const nodes = []; while(walker.nextNode()) nodes.push(walker.currentNode);
+  for(const t of nodes){
+    const s = t.nodeValue; RX.lastIndex = 0; if(!RX.test(s)) continue; RX.lastIndex = 0;
+    const frag = document.createDocumentFragment(); let last = 0, m;
+    while((m = RX.exec(s))){
+      const target = resolveRef(m, doc); if(!target) continue;
+      frag.append(s.slice(last, m.index));
+      const a = document.createElement("a"); a.className = "x"; a.textContent = m[0]; a.title = target.label;
+      a.onclick = e => { e.preventDefault(); target.open(); };
+      frag.append(a); last = m.index + m[0].length;
+    }
+    if(last === 0) continue;
+    frag.append(s.slice(last)); t.replaceWith(frag);
+  }
+}
+function findSec(doc, num){ return doc.sections.findIndex(x => sectionNum(x.no) === num && !/schedule/i.test(x.no)); }
+function resolveRef(m, doc){
+  const law = cur.law;
+  if(m[2]){ const d2 = law.rules.includes(doc) ? law.acts[0] : doc; const i = findSec(d2, m[2].toUpperCase()); if(i >= 0) return {label: d2.sections[i].no + " " + d2.sections[i].name, open: () => peek(d2, i)}; return null; }
+  if(m[3]){
+    const rd = law.rules.find(r => r.main && r.sections.length) || law.rules.find(r => r.sections.length); if(!rd) return null;
+    const i = findSec(rd, m[3].toUpperCase()); if(i >= 0) return {label: rd.name + ", " + rd.sections[i].no, open: () => peek(rd, i)}; return null;
+  }
+  if(m[4]){
+    const want = m[4].replace(/\s+/g," ").toLowerCase();
+    const roman = {first:"i",second:"ii",third:"iii",fourth:"iv",fifth:"v"};
+    const key = want.replace(/(first|second|third|fourth|fifth) schedule/, (_,w) => "schedule " + roman[w]);
+    const i = doc.sections.findIndex(x => (x.no + " " + (x.name||"")).toLowerCase().replace(/\s+/g," ").includes(key));
+    if(i >= 0) return {label: doc.sections[i].no, open: () => peek(doc, i)}; return null;
+  }
+  if(m[5]){
+    const no = m[5].replace(/\s/g,""), cat = (m[6]||"").replace(/\s+/g," ").toLowerCase();
+    const n = law.notifications.find(x => x.no.replace(/\s/g,"").toLowerCase().startsWith(no.toLowerCase()) && (!cat || x.no.toLowerCase().replace(/\s+/g," ").includes(cat.replace(/\s*\(/," (")))) ||
+              law.notifications.find(x => x.no.replace(/\s/g,"").startsWith(no));
+    if(n) return {label: n.no + " " + n.title, open: () => { $("#pop").classList.remove("show"); openDoc(n); }}; return null;
+  }
+  if(m[7]){
+    const no = m[7].replace(/\s/g,"").toLowerCase();
+    const c = law.circulars.find(x => (x.no||"").replace(/\s/g,"").toLowerCase().startsWith(no));
+    if(c) return {label: c.no + " " + c.title, open: () => { $("#pop").classList.remove("show"); openDoc(c); }}; return null;
+  }
+  return null;
+}
+function peek(doc, i){
+  const s = doc.sections[i];
+  $("#popBody").innerHTML = `<h2>${esc(s.no)}${s.name ? ". " + esc(s.name) : ""}</h2><div class="sub">${esc(doc.name)}</div><div class="lawtext"></div>
+    <p><button class="btn" id="goFull">Open in reader</button></p>`;
+  const box = $("#popBody .lawtext"); box.innerHTML = s.html || ""; linkify(box, doc);
+  $("#goFull").onclick = () => { $("#pop").classList.remove("show"); openSection(doc, i); };
+  $("#pop").classList.add("show");
+}
+function related(box, doc, s){
+  const law = cur.law, num = sectionNum(s.no), out = [];
+  const isRule = law.rules.includes(doc);
+  const word = isRule ? "rule" : "section";
+  const re = num ? new RegExp(`\\b${word}s?\\s+${num}\\b`, "i") : null;
+  const linked = new Set((law.links[s.cid] || []));
+  const notes = law.notifications.filter(n => linked.has(n.cid) || (re && re.test(n.title))).slice(0, 40);
+  const circs = law.circulars.filter(c => linked.has(c.cid) || (re && re.test(c.title))).slice(0, 40);
+  const rules = []; for(const rd of law.rules) rd.sections.forEach((r, j) => { if(linked.has(r.cid)) rules.push([rd, j]); });
+  if(!isRule) caseLinks(box, doc, s);
+  if(!notes.length && !circs.length && !rules.length){ box.insertAdjacentHTML("afterbegin", `<div class="sub">No linked rules, notifications or circulars found yet for this ${word}.</div>`); return; }
+  if(rules.length){ box.insertAdjacentHTML("beforeend", "<h3>Rules made under this section</h3>"); for(const [rd,j] of rules){ const a = document.createElement("a"); a.href="#"; a.textContent = `${rd.sections[j].no} ${rd.sections[j].name}`; a.onclick = e => { e.preventDefault(); peek(rd, j); }; box.append(a);} }
+  if(notes.length){ box.insertAdjacentHTML("beforeend", `<h3>Notifications (${notes.length})</h3>`); for(const n of notes) box.append(docLink(n)); }
+  if(circs.length){ box.insertAdjacentHTML("beforeend", `<h3>Circulars (${circs.length})</h3>`); for(const c of circs) box.append(docLink(c)); }
+}
+function highlight(root, q){
+  const re = new RegExp(q.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "gi");
+  const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT); const nodes = []; while(walker.nextNode()) nodes.push(walker.currentNode);
+  for(const t of nodes){ if(!re.test(t.nodeValue)) continue; re.lastIndex = 0;
+    const span = document.createElement("span"); span.innerHTML = esc(t.nodeValue).replace(re, m => `<mark>${m}</mark>`); t.replaceWith(span); }
+}
+
+// ---------- wiring ----------
+let qt; $("#q").addEventListener("input", () => { clearTimeout(qt); qt = setTimeout(() => { if(cur.law) renderList(); }, 200); });
+$("#popClose").onclick = () => $("#pop").classList.remove("show");
+$("#pop").onclick = e => { if(e.target.id === "pop") $("#pop").classList.remove("show"); };
+$("#backBtn").onclick = () => pane(document.body.dataset.pane === "reader" ? "list" : "nav");
+// ---------- installable app: offline + share ----------
+if("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost") && !/claude\.ai|claudeusercontent|claude\.site/.test(location.hostname)){
+  navigator.serviceWorker.register("sw.js").then(() => {
+    const b = $("#offBtn"); b.hidden = false;
+    b.onclick = async () => { const reg = await navigator.serviceWorker.ready; b.disabled = true; b.textContent = "Saving…"; reg.active.postMessage({type: "cache-all"}); };
+    navigator.serviceWorker.addEventListener("message", e => { if(e.data?.type === "cache-progress"){ const b = $("#offBtn"); b.textContent = e.data.done < e.data.total ? `Saving ${e.data.done}/${e.data.total}` : "Saved offline ✓"; } });
+  }).catch(() => {});
+  if(navigator.share){ const sb = $("#shareBtn"); sb.hidden = false; sb.onclick = () => navigator.share({title: "Law Reader", text: "Indian tax law reader", url: location.origin + location.pathname}).catch(() => {}); }
+}
+(async () => {
+  catalog = await load("data/catalog.json");
+  $("#asof").textContent = "Updated " + catalog.updated;
+  buildNav(); bytes();
+  const m = /^([a-z]+)-(act|rule|notifications|circulars|cases)(\d*)(?:-([a-z0-9]+))?$/.exec(location.hash.slice(1) || "gst-act0");
+  const lm = m && catalog.groups.flatMap(g => g.laws).find(l => l.key === m[1]);
+  if(lm){ await openList(lm, m[2], m[3] === "" ? undefined : Number(m[3]));
+    if(m[4] && (m[2] === "act" || m[2] === "rule")){ const doc = m[2] === "act" ? cur.law.acts[cur.idx] : cur.law.rules[cur.idx]; const i = doc.sections.findIndex(x => x.no.toLowerCase().replace(/[^a-z0-9]+/g,"") === m[4]); if(i >= 0) openSection(doc, i); } }
+})();
+</script>
+</body>
+</html>
